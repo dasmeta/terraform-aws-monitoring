@@ -15,6 +15,8 @@
 ## Phase 3 - Delivery
 
 - [x] T007 Run formatting, validation, native tests, example checks and public pre-push review.
-- [ ] T008 Commit, push, open the module PR and record exact validation evidence and release dependency.
+- [x] T008 Commit, push, open the module PR and record exact validation evidence and release dependency.
 
 T003 precedes T004; T005 and T006 verify that implementation; T007 gates T008. No live apply or release is claimed by these tasks.
+
+Delivery: https://github.com/dasmeta/terraform-aws-monitoring/pull/118 (open; release pending).
