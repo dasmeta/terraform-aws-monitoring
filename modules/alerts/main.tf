@@ -46,12 +46,12 @@ locals {
   alert_w_anomalydetec = [for alert in local.alerts : alert if alert.log_based_metric != true && alert.anomaly_detection != false]
   log_based_alert      = [for alert in local.alerts : alert if alert.log_based_metric == true]
 
-  alarm_actions = [
+  default_notification_actions = [
     "arn:aws:sns:${data.aws_region.project.name}:${data.aws_caller_identity.project.account_id}:${var.sns_topic}"
   ]
-  ok_actions = [
-    "arn:aws:sns:${data.aws_region.project.name}:${data.aws_caller_identity.project.account_id}:${var.sns_topic}"
-  ]
+  alarm_actions             = var.notification_actions.alarm != null ? var.notification_actions.alarm : local.default_notification_actions
+  ok_actions                = var.notification_actions.ok != null ? var.notification_actions.ok : local.default_notification_actions
+  insufficient_data_actions = var.notification_actions.insufficient_data != null ? var.notification_actions.insufficient_data : local.default_notification_actions
 }
 
 module "cloudwatch_metric-alarm" {
@@ -91,7 +91,7 @@ module "cloudwatch_metric-alarm" {
 
   alarm_actions             = var.enable_alarm_actions ? local.alarm_actions : null
   ok_actions                = var.enable_ok_actions ? local.ok_actions : null
-  insufficient_data_actions = coalesce(each.value.enable_insufficient_data_actions, var.enable_insufficient_data_actions) ? local.alarm_actions : null
+  insufficient_data_actions = coalesce(each.value.enable_insufficient_data_actions, var.enable_insufficient_data_actions) ? local.insufficient_data_actions : null
 }
 
 
@@ -135,7 +135,7 @@ module "cloudwatch_metric-alarm_with_anomalydetection" {
   )
 
   alarm_actions             = local.alarm_actions
-  insufficient_data_actions = coalesce(each.value.enable_insufficient_data_actions, var.enable_insufficient_data_actions) ? local.alarm_actions : null
+  insufficient_data_actions = coalesce(each.value.enable_insufficient_data_actions, var.enable_insufficient_data_actions) ? local.insufficient_data_actions : null
 }
 
 module "cloudwatch_log-based-metric-alarm" {
@@ -174,7 +174,7 @@ module "cloudwatch_log-based-metric-alarm" {
   )
 
   alarm_actions             = local.alarm_actions
-  insufficient_data_actions = coalesce(each.value.enable_insufficient_data_actions, var.enable_insufficient_data_actions) ? local.alarm_actions : null
+  insufficient_data_actions = coalesce(each.value.enable_insufficient_data_actions, var.enable_insufficient_data_actions) ? local.insufficient_data_actions : null
 }
 
 
@@ -201,7 +201,7 @@ module "external_health_check-alarms" {
 
   alarm_actions             = local.alarm_actions
   ok_actions                = local.ok_actions
-  insufficient_data_actions = local.alarm_actions
+  insufficient_data_actions = local.insufficient_data_actions
 }
 
 module "cloudwatch_expression-alarm" {
@@ -220,5 +220,5 @@ module "cloudwatch_expression-alarm" {
 
   alarm_actions             = var.enable_alarm_actions ? local.alarm_actions : null
   ok_actions                = var.enable_ok_actions ? local.ok_actions : null
-  insufficient_data_actions = var.enable_insufficient_data_actions ? local.alarm_actions : null
+  insufficient_data_actions = var.enable_insufficient_data_actions ? local.insufficient_data_actions : null
 }

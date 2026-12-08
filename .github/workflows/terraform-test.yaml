@@ -37,3 +37,10 @@ jobs:
       - name: Validate Terraform
         working-directory: ${{ matrix.path }}
         run: terraform validate -no-color
+      - name: Verify alarm notification destinations
+        if: matrix.path == 'modules/alerts'
+        working-directory: modules/alerts
+        shell: bash
+        run: |
+          set -o pipefail
+          terraform test -filter=tests/notification-actions.tftest.hcl -verbose -json | python3 tests/assert-notification-plans.py

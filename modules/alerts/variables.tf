@@ -4,6 +4,17 @@ variable "sns_topic" {
   description = "The name of aws sns topic use as target for alarm actions"
 }
 
+variable "notification_actions" {
+  type = object({
+    alarm             = optional(list(string)) # Destinations for ALARM transitions; null uses sns_topic.
+    ok                = optional(list(string)) # Destinations for OK transitions; null uses sns_topic.
+    insufficient_data = optional(list(string)) # Destinations for INSUFFICIENT_DATA transitions; null uses sns_topic.
+  })
+  default     = {}
+  nullable    = false
+  description = "SNS topic ARN lists by alarm state. Omitted or null fields use sns_topic; empty lists disable destinations. Existing enable flags retain precedence."
+}
+
 variable "client_name" {
   type        = string
   default     = null
