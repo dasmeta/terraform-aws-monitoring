@@ -1,0 +1,166 @@
+{
+  "iam_user": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": ["CreateUser"]}}
+  },
+  "access_key": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": ["CreateAccessKey", "UpdateAccessKey"]}}
+  },
+  "administrator_access": {
+    "category": "iam", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com", "sso.amazonaws.com"], "eventName": ["AttachRolePolicy", "AttachUserPolicy", "AttachGroupPolicy", "AttachManagedPolicyToPermissionSet"]}}
+  },
+  "iam_policy": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": ["AttachRolePolicy", "AttachUserPolicy", "AttachGroupPolicy", "DetachRolePolicy", "DetachUserPolicy", "DetachGroupPolicy", "PutRolePolicy", "PutGroupPolicy", "PutUserPolicy", "DeleteRolePolicy", "DeleteGroupPolicy", "DeleteUserPolicy", "CreatePolicy", "CreatePolicyVersion", "SetDefaultPolicyVersion", "DeletePolicy", "DeletePolicyVersion", "PutRolePermissionsBoundary", "PutUserPermissionsBoundary", "AddUserToGroup", "RemoveUserFromGroup"]}}
+  },
+  "role_trust": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": ["UpdateAssumeRolePolicy"]}}
+  },
+  "boundary_removal": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com", "sso.amazonaws.com"], "eventName": ["DeleteUserPermissionsBoundary", "DeleteRolePermissionsBoundary", "DeletePermissionsBoundaryFromPermissionSet"]}}
+  },
+  "mfa_removal": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": ["DeactivateMFADevice", "DeleteVirtualMFADevice"]}}
+  },
+  "login_profile": {
+    "category": "iam", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["iam.amazonaws.com"], "eventName": ["CreateLoginProfile", "UpdateLoginProfile", "DeleteLoginProfile"]}}
+  },
+  "identity_center": {
+    "category": "iam", "severity": "P3", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["sso.amazonaws.com", "sso-directory.amazonaws.com", "identitystore.amazonaws.com", "identitystore-scim.amazonaws.com"], "eventName": ["CreateAccountAssignment", "DeleteAccountAssignment", "CreatePermissionSet", "UpdatePermissionSet", "DeletePermissionSet", "PutInlinePolicyToPermissionSet", "DeleteInlinePolicyFromPermissionSet", "AttachManagedPolicyToPermissionSet", "DetachManagedPolicyFromPermissionSet", "PutPermissionsBoundaryToPermissionSet", "AttachCustomerManagedPolicyReferenceToPermissionSet", "DetachCustomerManagedPolicyReferenceFromPermissionSet", "ProvisionPermissionSet", "CreateGroupMembership", "DeleteGroupMembership", "AddMemberToGroup", "RemoveMemberFromGroup", "PatchGroup"]}}
+  },
+  "cross_account_role": {
+    "category": "iam", "severity": "P2", "read_only": true, "opt_in": true,
+    "pattern": {"source": ["aws.sts"], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["sts.amazonaws.com"], "eventName": ["AssumeRole"]}}
+  },
+  "root_login": {
+    "category": "authentication", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS Console Signin via CloudTrail"], "detail": {"eventSource": ["signin.amazonaws.com"], "eventName": ["ConsoleLogin"], "userIdentity": {"type": ["Root"]}}}
+  },
+  "root_activity": {
+    "category": "authentication", "severity": "P1", "read_only": true,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"userIdentity": {"type": ["Root"]}}}
+  },
+  "login_without_mfa": {
+    "category": "authentication", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS Console Signin via CloudTrail"], "detail": {"eventSource": ["signin.amazonaws.com"], "eventName": ["ConsoleLogin"], "userIdentity": {"type": ["IAMUser"]}, "responseElements": {"ConsoleLogin": ["Success"]}, "additionalEventData": {"MFAUsed": ["No"]}}}
+  },
+  "failed_login": {
+    "category": "authentication", "severity": "P3", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS Console Signin via CloudTrail"], "detail": {"eventSource": ["signin.amazonaws.com"], "eventName": ["ConsoleLogin"], "responseElements": {"ConsoleLogin": ["Failure"]}}}
+  },
+  "access_denied": {
+    "category": "authentication", "severity": "P3", "read_only": true,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"errorCode": [{"prefix": "AccessDenied"},{"prefix": "UnauthorizedOperation"}, "Client.UnauthorizedOperation", "Client.AccessDenied", "Client.AccessDeniedException", "UnauthorizedException"]}}
+  },
+  "trail_tampering": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["cloudtrail.amazonaws.com"], "eventName": ["StopLogging", "DeleteTrail", "PutEventSelectors", "UpdateTrail"]}}
+  },
+  "guardduty_tampering": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["guardduty.amazonaws.com"], "eventName": ["UpdateDetector", "DeleteDetector", "StopMonitoringMembers", "DeleteMalwareProtectionPlan"]}}
+  },
+  "hub_tampering": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["securityhub.amazonaws.com"], "eventName": ["DisableSecurityHub", "BatchDisableStandards", "UpdateStandardsControl", "DisableSecurityHubV2"]}}
+  },
+  "config_tampering": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["config.amazonaws.com"], "eventName": ["StopConfigurationRecorder", "DeleteConfigurationRecorder", "DeleteDeliveryChannel"]}}
+  },
+  "alarm_tampering": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["monitoring.amazonaws.com"], "eventName": ["DeleteAlarms", "DisableAlarmActions"]}}
+  },
+  "rule_tampering": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["events.amazonaws.com"], "eventName": ["DeleteRule", "DisableRule", "RemoveTargets", "PutRule"]}}
+  },
+  "subscription_removal": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["sns.amazonaws.com"], "eventName": ["Unsubscribe", "DeleteTopic"]}}
+  },
+  "log_deletion": {
+    "category": "tampering", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["logs.amazonaws.com"], "eventName": ["DeleteLogGroup", "DeleteSubscriptionFilter"]}}
+  },
+  "public_ingress": {
+    "category": "network", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["ec2.amazonaws.com"], "eventName": ["AuthorizeSecurityGroupIngress", "ModifySecurityGroupRules"]}}
+  },
+  "public_admin_ports": {
+    "category": "network", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["ec2.amazonaws.com"], "eventName": ["AuthorizeSecurityGroupIngress", "ModifySecurityGroupRules"]}}
+  },
+  "waf_removal": {
+    "category": "network", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["wafv2.amazonaws.com", "waf.amazonaws.com", "waf-regional.amazonaws.com", "cloudfront.amazonaws.com"], "eventName": ["DeleteWebACL", "DisassociateWebACL", "DisassociateDistributionWebACL", "DisassociateDistributionTenantWebACL", "UpdateDistribution"]}}
+  },
+  "waf_change": {
+    "category": "network", "severity": "P3", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["wafv2.amazonaws.com", "waf.amazonaws.com", "waf-regional.amazonaws.com"], "eventName": ["UpdateWebACL", "UpdateRuleGroup", "UpdateIPSet"]}}
+  },
+  "public_rds": {
+    "category": "network", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["rds.amazonaws.com"], "eventName": ["CreateDBInstance", "ModifyDBInstance", "CreateDBCluster", "ModifyDBCluster", "RestoreDBInstanceFromDBSnapshot", "RestoreDBInstanceToPointInTime", "RestoreDBClusterFromSnapshot", "RestoreDBClusterToPointInTime", "CreateDBInstanceReadReplica"]}}
+  },
+  "public_eks": {
+    "category": "network", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["eks.amazonaws.com"], "eventName": ["CreateCluster", "UpdateClusterConfig"]}}
+  },
+  "secret_read": {
+    "category": "sensitive_data", "severity": "P3", "read_only": true, "opt_in": true,
+    "pattern": {"source": ["aws.secretsmanager"], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["secretsmanager.amazonaws.com"], "eventName": ["GetSecretValue", "BatchGetSecretValue"]}}
+  },
+  "secret_change": {
+    "category": "sensitive_data", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["secretsmanager.amazonaws.com"], "eventName": ["DeleteSecret", "PutResourcePolicy", "DeleteResourcePolicy"]}}
+  },
+  "kms_disable": {
+    "category": "sensitive_data", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["kms.amazonaws.com"], "eventName": ["DisableKey", "ScheduleKeyDeletion"]}}
+  },
+  "s3_protection": {
+    "category": "sensitive_data", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["s3.amazonaws.com", "s3control.amazonaws.com"], "eventName": ["DeleteBucketPublicAccessBlock", "DeleteAccountPublicAccessBlock", "PutBucketPublicAccessBlock", "PutAccountPublicAccessBlock"]}}
+  },
+  "bucket_policy": {
+    "category": "sensitive_data", "severity": "P3", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["s3.amazonaws.com"], "eventName": ["PutBucketPolicy", "DeleteBucketPolicy"]}}
+  },
+  "snapshot_sharing": {
+    "category": "sensitive_data", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["rds.amazonaws.com", "ec2.amazonaws.com"], "eventName": ["ModifySnapshotAttribute", "ModifyDBSnapshotAttribute", "ModifyDBClusterSnapshotAttribute"]}}
+  },
+  "object_read": {
+    "category": "sensitive_data", "severity": "P3", "read_only": false, "opt_in": true,
+    "pattern": {"source": ["aws.s3"], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["s3.amazonaws.com"], "eventName": ["GetObject", "SelectObjectContent"]}}
+  },
+  "eks_access": {
+    "category": "eks", "severity": "P3", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["eks.amazonaws.com"], "eventName": ["CreateAccessEntry", "UpdateAccessEntry", "DeleteAccessEntry", "AssociateAccessPolicy", "DisassociateAccessPolicy"]}}
+  },
+  "eks_admin": {
+    "category": "eks", "severity": "P1", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["eks.amazonaws.com"], "eventName": ["AssociateAccessPolicy"]}}
+  },
+  "eks_authentication": {
+    "category": "eks", "severity": "P2", "read_only": false,
+    "pattern": {"source": [{"prefix": "aws."}], "detail-type": ["AWS API Call via CloudTrail"], "detail": {"eventSource": ["eks.amazonaws.com"], "eventName": ["UpdateClusterConfig"]}}
+  },
+  "aws_auth": {
+    "category": "eks", "severity": "P2", "read_only": false,
+    "pattern": null
+  },
+  "kubernetes_rbac": {
+    "category": "eks", "severity": "P3", "read_only": false,
+    "pattern": null
+  }
+}

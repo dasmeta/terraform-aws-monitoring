@@ -75,3 +75,22 @@ output "standards_subscriptions" {
   description = "Map of enabled Security Hub standards subscriptions (key is standard identifier, value is the subscription resource)"
   value       = var.enable_security_hub ? aws_securityhub_standards_subscription.standards : {}
 }
+
+output "security_activity" {
+  description = "Activity intake rules, failure queue and delivery alarms, or null when monitoring is disabled."
+  value = var.security_activity.enabled ? {
+    rule_arns             = { for key, rule in aws_cloudwatch_event_rule.activity : key => rule.arn }
+    dead_letter_queue_arn = aws_sqs_queue.activity[0].arn
+    alarm_arns            = { for key, alarm in aws_cloudwatch_metric_alarm.activity : key => alarm.arn }
+  } : null
+
+  # Terraform before 1.9 cannot reference path.module in a variable validation.
+  # Check the catalog even when collection is disabled or forwarding only.
+  precondition {
+    condition = length(setsubtract(
+      setunion(keys(local.activity_settings.rules), [for entry in local.activity_settings.exceptions : entry.rule]),
+      keys(local.activity_catalog)
+    )) == 0
+    error_message = "Use rule IDs from activity/rules.json for rules, overrides and exceptions."
+  }
+}

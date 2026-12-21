@@ -18,7 +18,7 @@ module "config" {
 }
 
 # AWS Inspector Module - RECOMMENDED for EC2/EKS vulnerability scanning
-# Inspector automatically scans resources across all regions in the account
+# Enable Inspector separately in each Region requiring coverage.
 # This module can be enabled independently of Security Hub, but findings are automatically sent to Security Hub when both are enabled
 module "inspector" {
   source = "../inspector"
@@ -36,11 +36,16 @@ module "guardduty" {
   source = "../guardduty"
   count  = var.guardduty.enabled ? 1 : 0
 
-  finding_publishing_frequency = var.guardduty.finding_publishing_frequency
-  enable_s3_protection         = var.guardduty.enable_s3_protection
-  enable_kubernetes_protection = var.guardduty.enable_kubernetes_protection
-  enable_malware_protection    = var.guardduty.enable_malware_protection
-  filters                      = var.guardduty.filters
+  detector = {
+    configs = {
+      manage_legacy_datasources    = !local.guardduty.manage_detector_features
+      finding_publishing_frequency = local.guardduty.finding_publishing_frequency
+      enable_s3_protection         = local.guardduty.enable_s3_protection
+      enable_kubernetes_protection = local.guardduty.enable_kubernetes_protection
+      enable_malware_protection    = local.guardduty.enable_malware_protection
+      filters                      = local.guardduty.filters
+    }
+  }
 }
 
 # Amazon Macie Module - OPTIONAL data security and privacy service
@@ -171,7 +176,7 @@ resource "aws_securityhub_member" "account" {
 # Without Config, Security Hub standards cannot evaluate resource configurations and won't detect
 # misconfigurations in networking, IAM, and EC2/EKS resources.
 #
-# The for_each will be empty if Security Hub is disabled, so no standards will be created.
+# For an externally managed hub, set enabled_standards = [] to leave subscriptions unmanaged.
 #
 # Available standards (configure via enabled_standards variable):
 # - aws-foundational-security-best-practices/v/1.0.0 (default)

@@ -1,3 +1,13 @@
+locals {
+  # Preserve the historical scheduled-worker environment until explicitly opted in.
+  finding_realtime_policy = {
+    GUARD_DUTY_MIN_SEVERITY       = var.finding_delivery.realtime.guardduty_min_severity
+    HIGH_REQUIRES_EXPLOIT         = tostring(var.finding_delivery.realtime.high_requires_exploit)
+    HIGH_REQUIRES_PUBLIC_EXPOSURE = tostring(var.finding_delivery.realtime.high_requires_public_exposure)
+  }
+  finding_reconciliation_policy = var.finding_delivery.realtime.reconcile_policy ? local.finding_realtime_policy : {}
+}
+
 # Opt-in routing keeps historical findings out of the new destinations and
 # tracks Slack and Opsgenie delivery independently per finding.
 resource "aws_ssm_parameter" "finding_cutover" {
@@ -112,7 +122,7 @@ module "finding_router" {
   hash_extra    = "finding-router"
   timeout       = 30
 
-  environment_variables = {
+  environment_variables = merge({
     DELIVERY_TABLE_NAME           = aws_dynamodb_table.finding_delivery[0].name
     FINDING_CUTOVER_AT            = local.finding_cutover_at
     SLACK_TOPIC_ARN               = module.alarm_actions[0].topic_arn
@@ -123,13 +133,10 @@ module "finding_router" {
     SECURITY_PROJECT              = var.finding_delivery.project_label
     SECURITY_ACCOUNT_LABEL        = var.finding_delivery.account_label
     REALTIME_ENABLED              = tostring(var.finding_delivery.realtime.enabled)
-    GUARD_DUTY_MIN_SEVERITY       = var.finding_delivery.realtime.guardduty_min_severity
-    HIGH_REQUIRES_EXPLOIT         = tostring(var.finding_delivery.realtime.high_requires_exploit)
-    HIGH_REQUIRES_PUBLIC_EXPOSURE = tostring(var.finding_delivery.realtime.high_requires_public_exposure)
     PAGING_POLICY                 = jsonencode(var.finding_delivery.paging)
     ECR_DEPLOYMENT_LOOKUP_ENABLED = tostring(var.finding_delivery.paging.ecr_deployment_lookup_enabled)
     FINDING_RETENTION_DAYS        = tostring(var.finding_delivery.finding_retention_days)
-  }
+  }, local.finding_realtime_policy)
 
   attach_policy_json        = true
   policy_json               = data.aws_iam_policy_document.finding_router[0].json
@@ -214,7 +221,7 @@ module "finding_group_digest" {
   memory_size                    = 4096
   reserved_concurrent_executions = 1
 
-  environment_variables = {
+  environment_variables = merge({
     DELIVERY_TABLE_NAME           = aws_dynamodb_table.finding_delivery[0].name
     FINDING_CUTOVER_AT            = local.finding_cutover_at
     SLACK_TOPIC_ARN               = module.alarm_actions[0].topic_arn
@@ -233,7 +240,7 @@ module "finding_group_digest" {
     REALTIME_ENABLED              = tostring(var.finding_delivery.realtime.enabled)
     PAGING_POLICY                 = jsonencode(var.finding_delivery.paging)
     FINDING_RETENTION_DAYS        = tostring(var.finding_delivery.finding_retention_days)
-  }
+  }, local.finding_reconciliation_policy)
 
   attach_policy_json        = true
   policy_json               = data.aws_iam_policy_document.finding_group_digest[0].json

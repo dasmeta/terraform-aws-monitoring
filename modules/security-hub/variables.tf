@@ -25,26 +25,26 @@ variable "alarm_actions" {
     fallback_web_endpoints           = optional(list(string), []) # List of fallback webhook endpoints when primary channels fail
     lambda_arns                      = optional(list(string), []) # List of Lambda function ARNs to invoke when Security Hub findings are received. Note: Lambda functions must be in the same region as the SNS topic
     fallback_lambda_arns             = optional(list(string), []) # List of fallback Lambda function ARNs when primary channels fail
-    slack_webhooks = optional(list(object({
-      hook_url     = string           # Slack webhook URL
-      channel      = string           # Slack channel name (e.g., "#security-alerts")
-      username     = string           # Bot username for Slack messages
-      instance_key = optional(string) # Stable, non-secret Terraform identity for the Slack destination
-    })), [])                          # List of Slack webhook configurations for sending notifications to Slack channels
-    servicenow_webhooks = optional(list(object({
-      domain = string                           # ServiceNow instance domain (e.g., "yourcompany.service-now.com")
-      path   = string                           # API endpoint path
-      user   = string                           # ServiceNow username
-      pass   = string                           # ServiceNow password or API token
-    })), [])                                    # List of ServiceNow webhook configurations for creating incidents in ServiceNow
-    teams_webhooks = optional(list(string), []) # List of Microsoft Teams webhook URLs for sending notifications to Teams channels
-    jira_config = optional(list(object({
-      url            = string         # Jira instance URL (e.g., "https://yourcompany.atlassian.net")
-      key            = string         # Jira project key
-      user_username  = string         # Jira username
-      user_api_token = string         # Jira API token
-    })), [])                          # List of Jira configurations for creating tickets for Security Hub findings
-    delivery_policy = optional(any, { # SNS topic delivery policy for retry and throttling configuration. Controls how SNS retries message delivery to endpoints
+    slack_webhooks = optional(list(object({                       # Slack channels and webhook settings.
+      hook_url     = string                                       # Slack webhook URL
+      channel      = string                                       # Slack channel name (e.g., "#security-alerts")
+      username     = string                                       # Bot username for Slack messages
+      instance_key = optional(string)                             # Stable, non-secret Terraform identity for the Slack destination
+    })), [])                                                      # List of Slack webhook configurations for sending notifications to Slack channels
+    servicenow_webhooks = optional(list(object({                  # ServiceNow incident destinations.
+      domain = string                                             # ServiceNow instance domain (e.g., "yourcompany.service-now.com")
+      path   = string                                             # API endpoint path
+      user   = string                                             # ServiceNow username
+      pass   = string                                             # ServiceNow password or API token
+    })), [])                                                      # List of ServiceNow webhook configurations for creating incidents in ServiceNow
+    teams_webhooks = optional(list(string), [])                   # List of Microsoft Teams webhook URLs for sending notifications to Teams channels
+    jira_config = optional(list(object({                          # Jira issue destinations.
+      url            = string                                     # Jira instance URL (e.g., "https://yourcompany.atlassian.net")
+      key            = string                                     # Jira project key
+      user_username  = string                                     # Jira username
+      user_api_token = string                                     # Jira API token
+    })), [])                                                      # List of Jira configurations for creating tickets for Security Hub findings
+    delivery_policy = optional(any, {                             # SNS topic delivery policy for retry and throttling configuration. Controls how SNS retries message delivery to endpoints
       "http" : {
         "defaultHealthyRetryPolicy" : {
           "minDelayTarget" : 20,
@@ -95,18 +95,19 @@ variable "finding_delivery" {
     account_label          = optional(string, "")                         # Friendly account label shown in grouped alerts; empty uses the AWS account ID.
     quiet_period_minutes   = optional(number, 60)                         # Time without actionable findings before a group is reported quiet.
     finding_retention_days = optional(number, 365)                        # Days to keep resolved finding snapshots for deduplication and reopen tracking.
-    daily_digest = optional(object({
-      enabled    = optional(bool, true) # Publish the daily grouped Slack summary.
-      hour_utc   = optional(number, 8)  # Earliest UTC hour for the daily summary; reconciliation still runs every 15 minutes.
-      max_groups = optional(number, 5)  # Maximum actionable groups shown in the main Slack message.
+    daily_digest = optional(object({                                      # Schedule and size the daily summary.
+      enabled    = optional(bool, true)                                   # Publish the daily grouped Slack summary.
+      hour_utc   = optional(number, 8)                                    # Earliest UTC hour for the daily summary; reconciliation still runs every 15 minutes.
+      max_groups = optional(number, 5)                                    # Maximum actionable groups shown in the main Slack message.
     }), {})
-    realtime = optional(object({
+    realtime = optional(object({                               # Select findings for immediate notifications.
       enabled                       = optional(bool, true)     # Send immediate actionable Slack notifications.
+      reconcile_policy              = optional(bool, false)    # Use the same severity and exposure settings during scheduled grouped reconciliation.
       guardduty_min_severity        = optional(string, "HIGH") # Minimum GuardDuty severity for immediate Slack delivery.
       high_requires_exploit         = optional(bool, true)     # Require known exploit availability for immediate Inspector HIGH alerts.
       high_requires_public_exposure = optional(bool, true)     # Require verified exposure for immediate HIGH Slack alerts.
     }), {})
-    paging = optional(object({
+    paging = optional(object({                                                         # Set grouped incident priorities and escalation criteria.
       critical                        = optional(bool, true)                           # Enable CRITICAL escalation; ECR uses the separate unknown-context priority.
       high_exploitable                = optional(bool, true)                           # Enable HIGH paging when exploit and exposure criteria are verified.
       guardduty_types                 = optional(list(string), [])                     # GuardDuty finding-type prefixes promoted to P1; other HIGH/CRITICAL types default to P2.
@@ -170,13 +171,13 @@ variable "finding_delivery" {
 variable "link_mode" {
   type        = string
   default     = "ALL_REGIONS"
-  description = "Linking mode for Security Hub finding aggregator. Valid values: ALL_REGIONS, SPECIFIED_REGIONS. When set to ALL_REGIONS, Security Hub aggregates findings from all regions. When set to SPECIFIED_REGIONS, only aggregates from regions listed in specified_regions."
+  description = "Linking mode for Security Hub finding aggregator. Valid values: ALL_REGIONS, SPECIFIED_REGIONS. ALL_REGIONS links participating regions where Security Hub is enabled. When set to SPECIFIED_REGIONS, only aggregates from regions listed in specified_regions."
 }
 
 variable "specified_regions" {
   type        = list(string)
   default     = []
-  description = "List of regions to aggregate findings from when link_mode is SPECIFIED_REGIONS. Required when link_mode = SPECIFIED_REGIONS. If empty and link_mode is ALL_REGIONS, findings from all regions are aggregated."
+  description = "List of regions to aggregate findings from when link_mode is SPECIFIED_REGIONS. Required when link_mode = SPECIFIED_REGIONS. If empty and link_mode is ALL_REGIONS, findings from all participating regions are aggregated."
 }
 
 variable "enable_security_hub" {
@@ -314,48 +315,48 @@ variable "inspector" {
           value      = string                                                        # Account ID value
         }))
         component_id = optional(object({ # Filter by component ID
-          comparison = string
-          value      = string
+          comparison = string            # Operator for matching the finding field.
+          value      = string            # Value to compare against the finding field.
         }))
         component_type = optional(object({ # Filter by component type
-          comparison = string
-          value      = string
+          comparison = string              # Operator for matching the finding field.
+          value      = string              # Value to compare against the finding field.
         }))
         ec2_instance_image_id = optional(object({ # Filter by EC2 instance AMI ID
-          comparison = string
-          value      = string
+          comparison = string                     # Operator for matching the finding field.
+          value      = string                     # Value to compare against the finding field.
         }))
         ec2_instance_subnet_id = optional(object({ # Filter by EC2 instance subnet ID
-          comparison = string
-          value      = string
+          comparison = string                      # Operator for matching the finding field.
+          value      = string                      # Value to compare against the finding field.
         }))
         ec2_instance_vpc_id = optional(object({ # Filter by EC2 instance VPC ID
-          comparison = string
-          value      = string
+          comparison = string                   # Operator for matching the finding field.
+          value      = string                   # Value to compare against the finding field.
         }))
         ecr_image_pushed_at = optional(object({ # Filter by ECR image push date/time
           end_inclusive   = optional(string)    # End date (ISO 8601 format)
           start_inclusive = optional(string)    # Start date (ISO 8601 format)
         }))
         ecr_image_tags = optional(object({ # Filter by ECR image tags
-          comparison = string
-          value      = string
+          comparison = string              # Operator for matching the finding field.
+          value      = string              # Value to compare against the finding field.
         }))
         ecr_image_hash = optional(object({ # Filter by ECR image hash
-          comparison = string
-          value      = string
+          comparison = string              # Operator for matching the finding field.
+          value      = string              # Value to compare against the finding field.
         }))
         finding_arn = optional(object({ # Filter by finding ARN
-          comparison = string
-          value      = string
+          comparison = string           # Operator for matching the finding field.
+          value      = string           # Value to compare against the finding field.
         }))
         finding_status = optional(object({ # Filter by finding status (ACTIVE, SUPPRESSED, CLOSED)
-          comparison = string
-          value      = string
+          comparison = string              # Operator for matching the finding field.
+          value      = string              # Value to compare against the finding field.
         }))
         finding_type = optional(object({ # Filter by finding type
-          comparison = string
-          value      = string
+          comparison = string            # Operator for matching the finding field.
+          value      = string            # Value to compare against the finding field.
         }))
         first_observed_at = optional(object({ # Filter by first observation date/time
           end_inclusive   = optional(string)  # End date (ISO 8601 format)
@@ -370,20 +371,20 @@ variable "inspector" {
           start_inclusive = optional(string) # Start date (ISO 8601 format)
         }))
         network_protocol = optional(object({ # Filter by network protocol
-          comparison = string
-          value      = string
+          comparison = string                # Operator for matching the finding field.
+          value      = string                # Value to compare against the finding field.
         }))
         port_range = optional(object({       # Filter by port range
           begin_inclusive = optional(number) # Start port number
           end_inclusive   = optional(number) # End port number
         }))
         related_vulnerabilities = optional(object({ # Filter by related vulnerability IDs
-          comparison = string
-          value      = string
+          comparison = string                       # Operator for matching the finding field.
+          value      = string                       # Value to compare against the finding field.
         }))
         resource_id = optional(object({ # Filter by resource ID
-          comparison = string
-          value      = string
+          comparison = string           # Operator for matching the finding field.
+          value      = string           # Value to compare against the finding field.
         }))
         resource_tags = optional(object({ # Filter by resource tags
           comparison = string             # Comparison operator
@@ -391,32 +392,32 @@ variable "inspector" {
           value      = optional(string)   # Tag value (optional)
         }))
         resource_type = optional(object({ # Filter by resource type (EC2, ECR, LAMBDA)
-          comparison = string
-          value      = string
+          comparison = string             # Operator for matching the finding field.
+          value      = string             # Value to compare against the finding field.
         }))
         severity = optional(object({ # Filter by severity (CRITICAL, HIGH, MEDIUM, LOW, INFORMATIONAL, UNTRIAGED)
-          comparison = string
-          value      = string
+          comparison = string        # Operator for matching the finding field.
+          value      = string        # Value to compare against the finding field.
         }))
         title = optional(object({ # Filter by finding title
-          comparison = string
-          value      = string
+          comparison = string     # Operator for matching the finding field.
+          value      = string     # Value to compare against the finding field.
         }))
         updated_at = optional(object({       # Filter by last update date/time
           end_inclusive   = optional(string) # End date (ISO 8601 format)
           start_inclusive = optional(string) # Start date (ISO 8601 format)
         }))
         vendor_severity = optional(object({ # Filter by vendor severity
-          comparison = string
-          value      = string
+          comparison = string               # Operator for matching the finding field.
+          value      = string               # Value to compare against the finding field.
         }))
         vulnerability_id = optional(object({ # Filter by vulnerability ID (CVE ID, etc.)
-          comparison = string
-          value      = string
+          comparison = string                # Operator for matching the finding field.
+          value      = string                # Value to compare against the finding field.
         }))
         vulnerability_source = optional(object({ # Filter by vulnerability source
-          comparison = string
-          value      = string
+          comparison = string                    # Operator for matching the finding field.
+          value      = string                    # Value to compare against the finding field.
         }))
       }))
     })), {})
@@ -429,30 +430,120 @@ variable "inspector" {
 # Note: GuardDuty can be enabled independently of Security Hub, but findings are automatically sent to Security Hub when both are enabled
 variable "guardduty" {
   type = object({
-    enabled                      = optional(bool, false)               # Enable/disable AWS GuardDuty. OPTIONAL threat detection service. Can be enabled independently of Security Hub.
-    finding_publishing_frequency = optional(string, "FIFTEEN_MINUTES") # Frequency of notifications sent for finding occurrences. Valid values: FIFTEEN_MINUTES, ONE_HOUR, SIX_HOURS
-    enable_s3_protection         = optional(bool, true)                # Enable S3 protection in GuardDuty (detects threats to S3 buckets)
-    enable_kubernetes_protection = optional(bool, true)                # Enable Kubernetes audit log protection in GuardDuty
-    enable_malware_protection    = optional(bool, true)                # Enable malware protection for EC2 instances in GuardDuty
-    filters = optional(map(object({                                    # Map of findings filters to create. Key is the filter name. If empty, no filters will be created
-      description = optional(string)                                   # Filter description
-      action      = string                                             # Filter action. Valid values: ARCHIVE (suppress findings), NOOP (no action)
-      rank        = optional(number)                                   # Filter rank (determines filter evaluation order)
-      finding_criteria = optional(object({                             # Filter criteria for matching findings
-        criterion = optional(map(object({                              # Map of criterion fields. Key is the finding field name (e.g., "severity", "type")
-          equals                = optional(list(string))               # Match if field equals any value in list
-          not_equals            = optional(list(string))               # Match if field does not equal any value in list
-          greater_than          = optional(number)                     # Match if field is greater than value
-          greater_than_or_equal = optional(number)                     # Match if field is greater than or equal to value
-          less_than             = optional(number)                     # Match if field is less than value
-          less_than_or_equal    = optional(number)                     # Match if field is less than or equal to value
+    enabled = optional(bool, false)                                      # Manage the regional detector independently of Security Hub.
+    configs = optional(object({                                          # Configure the detector, selected protections and filters.
+      finding_publishing_frequency = optional(string, "FIFTEEN_MINUTES") # How often GuardDuty publishes repeated findings.
+      enable_s3_protection         = optional(bool, true)                # Monitor S3 data events for threats.
+      enable_kubernetes_protection = optional(bool, true)                # Analyze EKS audit logs.
+      enable_malware_protection    = optional(bool, true)                # Scan attached EBS volumes after qualifying EC2 findings.
+      manage_detector_features     = optional(bool, false)               # Transfer the three existing protections to individual feature resources.
+      enable_runtime_monitoring    = optional(bool)                      # Manage unified runtime detection. Omit to leave it unmanaged.
+      enable_rds_protection        = optional(bool)                      # Manage RDS login monitoring. Omit to leave it unmanaged.
+      enable_lambda_protection     = optional(bool)                      # Manage Lambda network monitoring. Omit to leave it unmanaged.
+      runtime_agent_management = optional(object({                       # Manage agents only for selected runtime workloads.
+        eks         = optional(bool)                                     # Manage the GuardDuty EKS add-on.
+        ec2         = optional(bool)                                     # Manage the EC2 security agent.
+        ecs_fargate = optional(bool)                                     # Manage the ECS Fargate security agent.
+      }), {})
+      s3_malware_protection = optional(map(object({  # Scan new uploads in the named buckets.
+        role_arn        = string                     # Existing scan role in the detector account.
+        object_prefixes = optional(list(string), []) # Limit scanning to these prefixes. Empty scans all new uploads.
+      })), {})
+      filters = optional(map(object({                      # Configure finding filters by name.
+        description = optional(string)                     # Describe the purpose of this filter.
+        action      = string                               # ARCHIVE suppresses matching findings, NOOP leaves them active.
+        rank        = optional(number)                     # Set the evaluation order among filters.
+        finding_criteria = optional(object({               # Select the findings this filter matches.
+          criterion = optional(map(object({                # Define comparisons by GuardDuty finding field.
+            equals                = optional(list(string)) # Match any of these values.
+            not_equals            = optional(list(string)) # Exclude these values.
+            greater_than          = optional(number)       # Match values above this threshold.
+            greater_than_or_equal = optional(number)       # Match values at or above this threshold.
+            less_than             = optional(number)       # Match values below this threshold.
+            less_than_or_equal    = optional(number)       # Match values at or below this threshold.
+          })))
+        }))
+        tags = optional(map(string)) # Apply tags to this filter.
+      })), {})
+    }), {})
+    extra_configs                = optional(any, {})     # Override frequency, the three original protections or individual runtime agents.
+    finding_publishing_frequency = optional(string)      # Deprecated: use configs.finding_publishing_frequency.
+    enable_s3_protection         = optional(bool)        # Deprecated: use configs.enable_s3_protection.
+    enable_kubernetes_protection = optional(bool)        # Deprecated: use configs.enable_kubernetes_protection.
+    enable_malware_protection    = optional(bool)        # Deprecated: use configs.enable_malware_protection.
+    filters = optional(map(object({                      # Deprecated: use configs.filters.
+      description = optional(string)                     # Describe the purpose of this filter.
+      action      = string                               # ARCHIVE suppresses matching findings, NOOP leaves them active.
+      rank        = optional(number)                     # Set the evaluation order among filters.
+      finding_criteria = optional(object({               # Select the findings this filter matches.
+        criterion = optional(map(object({                # Define comparisons by GuardDuty finding field.
+          equals                = optional(list(string)) # Match any of these values.
+          not_equals            = optional(list(string)) # Exclude these values.
+          greater_than          = optional(number)       # Match values above this threshold.
+          greater_than_or_equal = optional(number)       # Match values at or above this threshold.
+          less_than             = optional(number)       # Match values below this threshold.
+          less_than_or_equal    = optional(number)       # Match values at or below this threshold.
         })))
       }))
-      tags = optional(map(string)) # Tags to apply to the filter
-    })), {})
+      tags = optional(map(string)) # Apply tags to this filter.
+    })))
   })
   default     = {}
-  description = "AWS GuardDuty configuration. OPTIONAL threat detection service. GuardDuty findings are automatically sent to Security Hub when both are enabled. GuardDuty can be enabled independently of Security Hub."
+  nullable    = false
+  description = "Regional GuardDuty detector. Set configs.manage_detector_features to manage runtime, RDS and Lambda protections. Omitted new flags leave settings unmanaged. S3 malware plans are keyed by bucket."
+
+  validation {
+    condition = try(alltrue([
+      for key in keys(var.guardduty.extra_configs) :
+      key == "runtime_agent_management" ? alltrue([
+        for agent in keys(var.guardduty.extra_configs.runtime_agent_management) :
+        contains(["eks", "ec2", "ecs_fargate"], agent) &&
+        contains([true, false], var.guardduty.extra_configs.runtime_agent_management[agent])
+      ]) :
+      key == "finding_publishing_frequency" ? contains(["FIFTEEN_MINUTES", "ONE_HOUR", "SIX_HOURS"], var.guardduty.extra_configs[key]) : (
+        contains(["enable_s3_protection", "enable_kubernetes_protection", "enable_malware_protection"], key) &&
+        contains([true, false], var.guardduty.extra_configs[key])
+      )
+    ]), false)
+    error_message = "Use guardduty.extra_configs only for publishing frequency, the original three boolean protections or individual boolean runtime agent settings."
+  }
+
+  validation {
+    condition     = var.guardduty.enabled || (!var.guardduty.configs.manage_detector_features && length(var.guardduty.configs.s3_malware_protection) == 0)
+    error_message = "GuardDuty feature management and S3 malware plans require guardduty.enabled = true."
+  }
+
+  validation {
+    condition = var.guardduty.configs.manage_detector_features || (
+      var.guardduty.configs.enable_runtime_monitoring == null &&
+      var.guardduty.configs.enable_rds_protection == null &&
+      var.guardduty.configs.enable_lambda_protection == null
+    )
+    error_message = "Set guardduty.configs.manage_detector_features = true before configuring runtime, RDS or Lambda protection."
+  }
+
+  validation {
+    condition = var.guardduty.configs.enable_runtime_monitoring == true || (
+      alltrue([for enabled in var.guardduty.configs.runtime_agent_management : enabled == null]) &&
+      length(try(keys(var.guardduty.extra_configs.runtime_agent_management), [])) == 0
+    )
+    error_message = "GuardDuty agent management requires enable_runtime_monitoring = true."
+  }
+
+  validation {
+    condition = alltrue([
+      for bucket, plan in var.guardduty.configs.s3_malware_protection : try(
+        can(regex("^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$", bucket)) &&
+        !can(regex("[.][.]|^[0-9]+([.][0-9]+){3}$", bucket)) &&
+        can(regex("^arn:aws(-[a-z0-9-]+)?:iam::[0-9]{12}:role/([A-Za-z0-9_+=,.@-]+/)*[A-Za-z0-9_+=,.@-]{1,64}$", plan.role_arn)) &&
+        length(plan.object_prefixes) <= 5 &&
+        length(distinct(plan.object_prefixes)) == length(plan.object_prefixes) &&
+        alltrue([for prefix in plan.object_prefixes : trimspace(prefix) != ""]),
+        false
+      )
+    ])
+    error_message = "Each S3 malware plan requires a bucket name, an IAM role ARN and up to five unique, nonblank object prefixes. Omit prefixes to scan the whole bucket."
+  }
 }
 
 # Amazon Macie configuration (OPTIONAL - data security)

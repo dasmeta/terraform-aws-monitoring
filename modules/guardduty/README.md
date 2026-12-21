@@ -1,57 +1,29 @@
-# AWS GuardDuty Module
+# AWS GuardDuty
 
-This module sets up AWS GuardDuty, which provides intelligent threat detection for your AWS infrastructure.
+This module manages one detector and its finding filters in the provider's Region. Use [Security Hub](../security-hub) for centralized notifications and optional protection plans. Finding aggregation only collects findings from participating Regions. Enable the required services separately in each Region.
 
-> **Note**: While this module can be used independently, it is **designed and recommended** to be used through the [security-hub](../security-hub) module as a dependency. The security-hub module provides integrated management of GuardDuty along with other security services (Config, Inspector, Macie) and centralized alerting for all findings.
+## Documentation
 
-## Why AWS GuardDuty
+- [Standalone example](examples/standalone/) · [Protection plans in Security Hub](docs/protection-plans.md)
+- [Changelog](../../CHANGELOG.md) · [Local verification](../../README.md#local-verification)
 
-AWS GuardDuty is a threat detection service that continuously monitors for malicious activity and unauthorized behavior to protect your AWS accounts, workloads, and data stored in Amazon S3. Findings are automatically sent to Security Hub.
-
-## ⚠️ Region-Specific Service
-
-**AWS GuardDuty is a region-specific service.** This module creates a GuardDuty detector in the AWS provider's current region only.
-
-- **To enable GuardDuty in multiple regions**: Deploy this module separately in each region (using provider aliases or separate Terraform workspaces)
-- **Findings aggregation**: When used through the Security Hub module, findings from all regions are automatically aggregated via Security Hub's finding aggregator (`link_mode = "ALL_REGIONS"` or `link_mode = "SPECIFIED_REGIONS"`)
-- **Current region**: The module will handle data only in the AWS provider's configured region
-
-## Usage
-
-### Basic Usage
+## Standalone use
 
 ```hcl
 module "guardduty" {
-  source  = "dasmeta/monitoring/aws//modules/guardduty"
-  # version = "x.y.z"  # It's important to check and set the module version exact when using in real setups to not get accidental auto upgrades
+  source = "dasmeta/monitoring/aws//modules/guardduty"
 
-  enable = true
+  detector = {
+    configs = {
+      finding_publishing_frequency = "ONE_HOUR"
+      enable_s3_protection         = true
+    }
+  }
 }
 ```
 
-## Requirements
+The detector manages S3 data events, EKS audit logs and EC2 malware protection by default. Set `detector.configs.manage_legacy_datasources = false` only if another owner manages those protections. The standalone module retains its AWS provider 5.0 compatibility. The [input reference](docs/protection-plans.md#existing-inputs) explains how to combine grouped settings and original inputs.
 
-| Name      | Version |
-| --------- | ------- |
-| terraform | ~> 1.3  |
-| aws       | ~> 5.0  |
-
-## Inputs
-
-| Name                         | Description                                 | Type     | Default             | Required |
-| ---------------------------- | ------------------------------------------- | -------- | ------------------- | :------: |
-| enable                       | Enable AWS GuardDuty                        | `bool`   | `false`             |    no    |
-| finding_publishing_frequency | Frequency of notifications for findings     | `string` | `"FIFTEEN_MINUTES"` |    no    |
-| enable_s3_protection         | Enable S3 protection in GuardDuty           | `bool`   | `true`              |    no    |
-| enable_kubernetes_protection | Enable Kubernetes audit log protection      | `bool`   | `true`              |    no    |
-| enable_malware_protection    | Enable malware protection for EC2 instances | `bool`   | `true`              |    no    |
-
-## Outputs
-
-| Name        | Description                      |
-| ----------- | -------------------------------- |
-| detector_id | The ID of the GuardDuty detector |
-| enabled     | Whether AWS GuardDuty is enabled |
 <!-- BEGINNING OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
 ## Requirements
 
@@ -82,11 +54,12 @@ No modules.
 
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
-| <a name="input_enable_kubernetes_protection"></a> [enable\_kubernetes\_protection](#input\_enable\_kubernetes\_protection) | Enable Kubernetes audit log protection in GuardDuty | `bool` | `true` | no |
-| <a name="input_enable_malware_protection"></a> [enable\_malware\_protection](#input\_enable\_malware\_protection) | Enable malware protection for EC2 instances in GuardDuty | `bool` | `true` | no |
-| <a name="input_enable_s3_protection"></a> [enable\_s3\_protection](#input\_enable\_s3\_protection) | Enable S3 protection in GuardDuty | `bool` | `true` | no |
-| <a name="input_filters"></a> [filters](#input\_filters) | Map of findings filters to create. Key is the filter name. If empty, no filters will be created. | <pre>map(object({<br/>    description = optional(string)<br/>    action      = string # Valid values: ARCHIVE, NOOP<br/>    rank        = optional(number)<br/>    finding_criteria = optional(object({<br/>      criterion = optional(map(object({<br/>        equals                = optional(list(string))<br/>        not_equals            = optional(list(string))<br/>        greater_than          = optional(number)<br/>        greater_than_or_equal = optional(number)<br/>        less_than             = optional(number)<br/>        less_than_or_equal    = optional(number)<br/>      })))<br/>    }))<br/>    tags = optional(map(string))<br/>  }))</pre> | `{}` | no |
-| <a name="input_finding_publishing_frequency"></a> [finding\_publishing\_frequency](#input\_finding\_publishing\_frequency) | Specifies the frequency of notifications sent for finding occurrences. Valid values: FIFTEEN\_MINUTES, ONE\_HOUR, SIX\_HOURS | `string` | `"FIFTEEN_MINUTES"` | no |
+| <a name="input_detector"></a> [detector](#input\_detector) | Settings for the regional GuardDuty detector. Deprecated inputs override their matching configs fields. Supported extra\_configs override both. | <pre>object({<br/>    configs = optional(object({                                          # Configure the regional detector and its finding filters.<br/>      manage_legacy_datasources    = optional(bool, true)                # Set false only when another owner manages the three protection features.<br/>      finding_publishing_frequency = optional(string, "FIFTEEN_MINUTES") # Set the interval for publishing subsequent finding occurrences.<br/>      enable_s3_protection         = optional(bool, true)                # Monitor S3 data events for threats.<br/>      enable_kubernetes_protection = optional(bool, true)                # Analyze EKS audit logs.<br/>      enable_malware_protection    = optional(bool, true)                # Scan EBS volumes on EC2 instances with qualifying findings.<br/>      filters = optional(map(object({                                    # Configure finding filters by name.<br/>        description = optional(string)                                   # Describe the purpose of this filter.<br/>        action      = string                                             # ARCHIVE suppresses matching findings, NOOP leaves them active.<br/>        rank        = optional(number)                                   # Set the evaluation order among filters.<br/>        finding_criteria = optional(object({                             # Select the findings this filter matches.<br/>          criterion = optional(map(object({                              # Define comparisons by GuardDuty finding field.<br/>            equals                = optional(list(string))               # Match any of these values.<br/>            not_equals            = optional(list(string))               # Exclude these values.<br/>            greater_than          = optional(number)                     # Match values above this threshold.<br/>            greater_than_or_equal = optional(number)                     # Match values at or above this threshold.<br/>            less_than             = optional(number)                     # Match values below this threshold.<br/>            less_than_or_equal    = optional(number)                     # Match values at or below this threshold.<br/>          })))<br/>        }))<br/>        tags = optional(map(string)) # Apply tags to this filter.<br/>      })), {})<br/>    }), {})<br/>    extra_configs = optional(any, {}) # Override only the publishing frequency and three protection flags.<br/>  })</pre> | `{}` | no |
+| <a name="input_enable_kubernetes_protection"></a> [enable\_kubernetes\_protection](#input\_enable\_kubernetes\_protection) | Deprecated: use detector.configs.enable\_kubernetes\_protection. | `bool` | `null` | no |
+| <a name="input_enable_malware_protection"></a> [enable\_malware\_protection](#input\_enable\_malware\_protection) | Deprecated: use detector.configs.enable\_malware\_protection. | `bool` | `null` | no |
+| <a name="input_enable_s3_protection"></a> [enable\_s3\_protection](#input\_enable\_s3\_protection) | Deprecated: use detector.configs.enable\_s3\_protection. | `bool` | `null` | no |
+| <a name="input_filters"></a> [filters](#input\_filters) | Deprecated: use detector.configs.filters. | <pre>map(object({<br/>    description = optional(string)                     # Describe the purpose of this filter.<br/>    action      = string                               # ARCHIVE suppresses matching findings, NOOP leaves them active.<br/>    rank        = optional(number)                     # Set the evaluation order among filters.<br/>    finding_criteria = optional(object({               # Select the findings this filter matches.<br/>      criterion = optional(map(object({                # Define comparisons by GuardDuty finding field.<br/>        equals                = optional(list(string)) # Match any of these values.<br/>        not_equals            = optional(list(string)) # Exclude these values.<br/>        greater_than          = optional(number)       # Match values above this threshold.<br/>        greater_than_or_equal = optional(number)       # Match values at or above this threshold.<br/>        less_than             = optional(number)       # Match values below this threshold.<br/>        less_than_or_equal    = optional(number)       # Match values at or below this threshold.<br/>      })))<br/>    }))<br/>    tags = optional(map(string)) # Apply tags to this filter.<br/>  }))</pre> | `null` | no |
+| <a name="input_finding_publishing_frequency"></a> [finding\_publishing\_frequency](#input\_finding\_publishing\_frequency) | Deprecated: use detector.configs.finding\_publishing\_frequency. | `string` | `null` | no |
 
 ## Outputs
 
