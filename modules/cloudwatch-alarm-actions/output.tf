@@ -16,3 +16,8 @@ output "slack_lambda_names" {
   description = "Slack notification Lambda function names, keyed by stable webhook instance key."
   value       = { for key, notifier in module.notify_slack : key => notifier.notify_slack_lambda_function_name }
 }
+
+output "teams_lambda_names" {
+  description = "Teams notification Lambda function names, keyed by public webhook index."
+  value       = { for key, notifier in module.notify_teams : key => notifier.name }
+}

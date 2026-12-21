@@ -25,7 +25,7 @@ override_module {
 
 override_module {
   target  = module.notify_teams
-  outputs = {}
+  outputs = { name = "example-teams" }
 }
 
 run "empty_teams_webhooks_create_no_subscription" {

@@ -8,20 +8,25 @@ data "aws_region" "current" {}
 # Enable AWS GuardDuty
 resource "aws_guardduty_detector" "this" {
   enable                       = true
-  finding_publishing_frequency = var.finding_publishing_frequency
-  datasources {
-    s3_logs {
-      enable = var.enable_s3_protection
-    }
-    kubernetes {
-      audit_logs {
-        enable = var.enable_kubernetes_protection
+  finding_publishing_frequency = local.detector.finding_publishing_frequency
+
+  # Keep the existing detector address when the parent takes over feature management.
+  dynamic "datasources" {
+    for_each = local.detector.manage_legacy_datasources ? [true] : []
+    content {
+      s3_logs {
+        enable = local.detector.enable_s3_protection
       }
-    }
-    malware_protection {
-      scan_ec2_instance_with_findings {
-        ebs_volumes {
-          enable = var.enable_malware_protection
+      kubernetes {
+        audit_logs {
+          enable = local.detector.enable_kubernetes_protection
+        }
+      }
+      malware_protection {
+        scan_ec2_instance_with_findings {
+          ebs_volumes {
+            enable = local.detector.enable_malware_protection
+          }
         }
       }
     }
@@ -30,7 +35,7 @@ resource "aws_guardduty_detector" "this" {
 
 # GuardDuty Findings Filter (optional)
 resource "aws_guardduty_filter" "this" {
-  for_each = var.filters
+  for_each = local.detector.filters
 
   detector_id = aws_guardduty_detector.this.id
   name        = each.key

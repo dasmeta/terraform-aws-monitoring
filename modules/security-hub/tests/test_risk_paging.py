@@ -153,6 +153,16 @@ class RiskPagingTests(unittest.TestCase):
             item["Types"] = ["TTPs/Discovery/IAMUser-AnomalousBehavior"]
             self.assertEqual(policy.priority_with_reason(item)[0], "P2")
 
+    def test_medium_guardduty_chat_does_not_create_an_incident(self):
+        finding = image_finding("threat", severity="MEDIUM")
+        finding.update(ProductName="GuardDuty", Types=["TTPs/Discovery/Recon:EC2-PortProbeUnprotectedPort"])
+        with patch.dict(os.environ, {"REALTIME_ENABLED": "true", "GUARD_DUTY_MIN_SEVERITY": "MEDIUM",
+                                     "PAGING_POLICY": "{}"}):
+            self.assertTrue(policy.realtime(finding))
+            self.assertIsNone(policy.paging_priority(finding))
+            finding["Severity"]["Label"] = "LOW"
+            self.assertFalse(policy.realtime(finding))
+
     def test_every_high_or_critical_guardduty_finding_has_default_incident_priority(self):
         item = image_finding("threat")
         item.update({"ProductName": "GuardDuty",

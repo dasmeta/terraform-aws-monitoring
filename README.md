@@ -1,6 +1,37 @@
-## Why
-Modules to quickly spin up fully functional of monitoring.
-Using pre-commit hooks
+# AWS monitoring modules
+
+Reusable Terraform modules for AWS monitoring, security alerts and notification delivery.
+
+## Documentation
+
+- [Changelog](CHANGELOG.md)
+- [Security Hub](modules/security-hub/) and [activity examples](modules/security-hub/examples/activity/)
+- [GuardDuty](modules/guardduty/) and [standalone example](modules/guardduty/examples/standalone/)
+- [CloudWatch alarm actions](modules/cloudwatch-alarm-actions/)
+
+## Local verification
+
+Run these checks from the repository root for the security monitoring modules. Use Terraform 1.9.8 for the mocked tests, TFLint and terraform-docs. Python 3.12 with `boto3` and `moto[dynamodb]>=5,<6` in a virtual environment enables the offline DynamoDB tests. Check for skipped tests if a dependency is missing.
+
+```bash
+(
+  set -eo pipefail
+  for module in security-hub guardduty cloudwatch-alarm-actions; do
+    (
+      cd "modules/$module"
+      terraform fmt -check -recursive
+      terraform init -backend=false -input=false
+      terraform validate
+      tflint --enable-rule=terraform_unused_declarations --minimum-failure-severity=error
+      terraform-docs markdown table --lockfile=false . | diff - <(sed -n '/^<!-- BEGINNING OF PRE-COMMIT-/,/^<!-- END OF PRE-COMMIT-/p' README.md | sed '1d;$d')
+      terraform test
+    )
+  done
+  (cd modules/security-hub && python3 -B -m unittest discover -s tests)
+)
+```
+
+Use Bash or Zsh for the documentation comparison. Initialization downloads dependencies. Tests use mocked AWS providers. The pull request workflows include **Pre-Commit**, **Terraform Validate**, **Tflint**, **Checkov** and **TFSEC**. The validation workflow covers Security Hub and alarm actions. Run standalone GuardDuty validation, Terraform tests and Python tests locally.
 
 ## What hooks we use
 

@@ -113,6 +113,7 @@ run "grouped_mode_reconciles_all_findings_and_monitors_digest_failures" {
 
   assert {
     condition = (
+      length(local.finding_reconciliation_policy) == 0 &&
       length(module.finding_group_digest) == 1 &&
       module.finding_router[0].lambda_function_name != module.finding_group_digest[0].lambda_function_name &&
       aws_cloudwatch_event_rule.finding_group_digest[0].schedule_expression == "rate(15 minutes)" &&
@@ -433,5 +434,32 @@ run "teams_follow_both_streams" {
   assert {
     condition     = length(try(nonsensitive(local.finding_teams_to_slack), local.finding_teams_to_slack)) == 1 && length(try(nonsensitive(local.finding_teams_to_opsgenie), local.finding_teams_to_opsgenie)) == 1
     error_message = "Both Teams mode must subscribe to both topics."
+  }
+}
+
+run "opt_in_reconciliation_uses_the_same_realtime_policy" {
+  command = plan
+  variables {
+    name                                   = "example-security-hub"
+    enable_security_hub                    = false
+    enable_security_hub_finding_aggregator = false
+    config                                 = { enabled = false }
+    inspector                              = { enabled = false }
+    enabled_standards                      = []
+    finding_delivery = {
+      realtime = {
+        reconcile_policy       = true
+        guardduty_min_severity = "MEDIUM"
+        high_requires_exploit  = false
+      }
+    }
+  }
+  assert {
+    condition = (
+      local.finding_reconciliation_policy.GUARD_DUTY_MIN_SEVERITY == "MEDIUM" &&
+      local.finding_reconciliation_policy.HIGH_REQUIRES_EXPLOIT == "false" &&
+      local.finding_reconciliation_policy.HIGH_REQUIRES_PUBLIC_EXPOSURE == "true"
+    )
+    error_message = "Scheduled grouped reconciliation must use the same thresholds as real-time ingestion when requested."
   }
 }

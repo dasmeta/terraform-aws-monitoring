@@ -1,0 +1,40 @@
+# Merge security_activity into the existing Security Hub module's variables.
+# Replace both SNS ARNs with separate monitored topics without email subscribers.
+variables:
+  security_activity:
+    enabled: true
+    configs:
+      categories: [iam, authentication, tampering, network, sensitive_data, eks]
+      failed_login_threshold: 5
+      access_denied_threshold: 10
+      evaluation_window_minutes: 5
+      cooldown_minutes: 15
+      sensitive_ports: [22, 3389, 5985, 5986]
+      digest_hour_utc: 8
+      failure_topic_arn: arn:aws:sns:eu-central-1:111122223333:delivery-health
+      routes:
+        security_operations:
+          topic_arn: arn:aws:sns:eu-central-1:111122223333:account-activity
+          severities: [P1, P2]
+          digest: true
+          digest_severities: [P3, INFO]
+      rules:
+        access_key: {severity: P2, include_failures: false}
+        waf_change: {severity: INFO}
+        secret_read: {enabled: false}
+        object_read: {enabled: false}
+        cross_account_role: {enabled: false}
+
+      # Optional for clusters already exporting Kubernetes audit logs
+      # eks_audit_log_groups: [/aws/eks/example/cluster]
+      #
+      # Add only after approval of this specific principal and action
+      # exceptions:
+      #   - rule: waf_change
+      #     principal: arn:aws:iam::111122223333:role/approved-waf-updater
+      #     reason: Approved scheduled IP set updates under change EXAMPLE-123
+
+    # Optional policy override. Failed access_key calls remain excluded.
+    extra_configs:
+      rules:
+        access_key: {severity: P1}

@@ -1,6 +1,13 @@
-# This module allows to create an aws SNS topic and multiple email/sms/https/slack-lambda/servicenow-lambda subscriptions to forward cloudwatch alerts/alarms to. It is supposed that this module will be used aloconjunctionnt
+# CloudWatch alarm actions
 
-# Example
+Send alarms through SNS to configured subscribers. The `slack_lambda_names` and `teams_lambda_names` outputs let other notification topics reuse the configured functions.
+
+## Documentation
+
+- [Changelog](../../CHANGELOG.md) · [Local verification](../../README.md#local-verification)
+- [Security Hub activity example](../security-hub/examples/activity/)
+
+## Example
 
 ```hcl
 module "monitoring_cloudwatch_alarm_actions" {
@@ -63,7 +70,7 @@ module "monitoring_cloudwatch_alarm_actions" {
 | <a name="input_policy"></a> [policy](#input\_policy) | The SNS topic policy | `any` | `null` | no |
 | <a name="input_recreate_missing_package"></a> [recreate\_missing\_package](#input\_recreate\_missing\_package) | Whether to recreate missing Lambda package if it is missing locally or not | `bool` | `true` | no |
 | <a name="input_servicenow_webhooks"></a> [servicenow\_webhooks](#input\_servicenow\_webhooks) | List of servicenow webhook configs to send notification to | <pre>list(object({<br/>    domain = string<br/>    path   = string<br/>    user   = string<br/>    pass   = string<br/>  }))</pre> | `[]` | no |
-| <a name="input_slack_webhooks"></a> [slack\_webhooks](#input\_slack\_webhooks) | List of slack webhook configs to send notification to | <pre>list(object({<br/>    hook_url = string<br/>    channel  = string<br/>    username = string<br/>  }))</pre> | `[]` | no |
+| <a name="input_slack_webhooks"></a> [slack\_webhooks](#input\_slack\_webhooks) | List of slack webhook configs to send notification to | <pre>list(object({<br/>    hook_url     = string           # Incoming Slack webhook URL; may be sensitive.<br/>    channel      = string           # Slack channel name used in the notification payload.<br/>    username     = string           # Sender name used in the notification payload.<br/>    instance_key = optional(string) # Stable, non-secret Terraform identity; defaults to channel-username.<br/>  }))</pre> | `[]` | no |
 | <a name="input_teams_webhooks"></a> [teams\_webhooks](#input\_teams\_webhooks) | Teams webhook configs to send notification to | `list(string)` | `[]` | no |
 | <a name="input_topic_name"></a> [topic\_name](#input\_topic\_name) | The SNS topic name | `string` | `"cloudwatch-alerts"` | no |
 | <a name="input_web_endpoints"></a> [web\_endpoints](#input\_web\_endpoints) | List of web webhooks endpoints (like opsgenie) to send notification to | `list(string)` | `[]` | no |
@@ -72,5 +79,9 @@ module "monitoring_cloudwatch_alarm_actions" {
 
 | Name | Description |
 |------|-------------|
+| <a name="output_dead_letter_queue_arn"></a> [dead\_letter\_queue\_arn](#output\_dead\_letter\_queue\_arn) | ARN of the SNS/Lambda dead-letter queue, if enabled. |
+| <a name="output_dead_letter_queue_name"></a> [dead\_letter\_queue\_name](#output\_dead\_letter\_queue\_name) | Name of the SNS/Lambda dead-letter queue, if enabled. |
+| <a name="output_slack_lambda_names"></a> [slack\_lambda\_names](#output\_slack\_lambda\_names) | Slack notification Lambda function names, keyed by stable webhook instance key. |
+| <a name="output_teams_lambda_names"></a> [teams\_lambda\_names](#output\_teams\_lambda\_names) | Teams notification Lambda function names, keyed by public webhook index. |
 | <a name="output_topic_arn"></a> [topic\_arn](#output\_topic\_arn) | n/a |
 <!-- END OF PRE-COMMIT-TERRAFORM DOCS HOOK -->
